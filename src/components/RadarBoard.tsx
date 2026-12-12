@@ -1,4 +1,6 @@
 import type { PoolEntry } from '../lib/types';
+import { boardTriage } from '../lib/audit';
+import { poolFlags } from '../lib/filter';
 
 export function fmtUsd(v: number | null): string {
   if (v === null) return '—';
@@ -26,18 +28,26 @@ export default function RadarBoard({ entries, selected, onSelect }: Props) {
       <table>
         <thead>
           <tr>
-            <th>Token</th><th>DEX</th><th>Age</th><th>Liquidity</th>
-            <th>FDV</th><th>Vol 24h</th><th>24h %</th><th>Buys/Sells</th>
+            <th>Token</th><th>Agent triage</th><th>DEX</th><th>Age</th><th>Liquidity</th>
+            <th>FDV</th><th>Vol 24h</th><th>24h %</th><th>Buys/Sells</th><th>Flags</th>
           </tr>
         </thead>
         <tbody>
-          {entries.map((e) => (
+          {entries.map((e) => {
+            const triage = boardTriage(e);
+            return (
             <tr
               key={e.poolAddress}
               className={selected === e.poolAddress ? 'selected' : ''}
               onClick={() => onSelect(e)}
             >
               <td className="token">{e.symbol}</td>
+              <td className="triage">
+                <span className={`decision decision-${triage.label.toLowerCase().replace(' ', '-')}`}>
+                  {triage.label}
+                </span>
+                <span className="triage-reason">{triage.reason}</span>
+              </td>
               <td>{e.dex}</td>
               <td>{ageLabel(e.createdAt)}</td>
               <td>{fmtUsd(e.liquidityUsd)}</td>
@@ -47,10 +57,19 @@ export default function RadarBoard({ entries, selected, onSelect }: Props) {
                 {e.priceChange24hPct === null ? '—' : `${e.priceChange24hPct.toFixed(1)}%`}
               </td>
               <td>{e.buys24h ?? '—'}/{e.sells24h ?? '—'}</td>
+              <td className="flags">{poolFlags(e).map((f) => (
+                <span key={f.id} className={`flag flag-${f.severity}`}>{f.label}</span>
+              ))}</td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
+      {entries.length === 0 && (
+        <p className="muted" style={{ padding: '12px' }}>
+          No pools match this filter. Loosen the preset or clear the search.
+        </p>
+      )}
     </div>
   );
 }
