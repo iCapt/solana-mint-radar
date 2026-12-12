@@ -6,35 +6,105 @@ import type { SafetyCheck } from './types';
  * No wallet, no signing, no transactions.
  */
 
-const RPC_URL =
-  (import.meta.env?.VITE_SOLANA_RPC_URL as string | undefined)?.trim() ||
-  'https://api.mainnet-beta.solana.com';
+/**
+ * RPC failover chain. api.mainnet-beta.solana.com now answers 403 to
+ * browser/public traffic (verified live 12 Dec 2026: getHealth,
+ * getAccountInfo, getTokenLargestAccounts all 403), which turned every
+ * on-chain check "unverified" in whichever run hit it. PublicNode serves
+ * getAccountInfo with CORS; indexed methods (largest accounts / supply)
+ * may still be gated there, so the chain keeps mainnet-beta and OnFinality
+ * as later fallbacks and remembers, per method, the last endpoint that
+ * actually answered. A custom VITE_SOLANA_RPC_URL goes first.
+ */
+export const PUBLIC_RPC_ENDPOINTS = [
+  'https://solana-rpc.publicnode.com',
+  'https://api.mainnet-beta.solana.com',
+  'https://solana.api.onfinality.io/public',
+];
 
-async function rpc<T>(method: string, params: unknown[], attempt = 0): Promise<T> {
+export function rpcEndpoints(custom?: string | null): string[] {
+  const c = custom?.trim();
+  const list = c ? [c, ...PUBLIC_RPC_ENDPOINTS] : [...PUBLIC_RPC_ENDPOINTS];
+  return [...new Set(list)];
+}
+
+/** HTTP statuses worth failing over / retrying on another endpoint. */
+export function isRetryableRpcStatus(status: number): boolean {
+  return status === 403 || status === 408 || status === 429 || status >= 500;
+}
+
+export function orderEndpoints(endpoints: string[], lastGood?: string): string[] {
+  if (!lastGood || !endpoints.includes(lastGood)) return endpoints;
+  return [lastGood, ...endpoints.filter((e) => e !== lastGood)];
+}
+
+const CUSTOM_RPC =
+  (import.meta.env?.VITE_SOLANA_RPC_URL as string | undefined)?.trim() || null;
+const lastGoodByMethod = new Map<string, string>();
+
+async function rpcOnce<T>(url: string, method: string, params: unknown[]): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12_000);
+  const timer = setTimeout(() => ctrl.abort(), 8_000);
   let res: Response;
   try {
-    res = await fetch(RPC_URL, {
+    res = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
       signal: ctrl.signal,
     });
   } catch (e) {
-    throw new Error(e instanceof Error && e.name === 'AbortError' ? 'Solana RPC timed out (12s)' : 'Solana RPC unreachable');
+    throw new Error(e instanceof Error && e.name === 'AbortError' ? 'Solana RPC timed out (8s)' : 'Solana RPC unreachable');
   } finally {
     clearTimeout(timer);
   }
-  if (res.status === 429 && attempt < 2) {
-    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-    return rpc<T>(method, params, attempt + 1);
+  if (!res.ok) {
+    const err = new Error(`Solana RPC ${res.status}`) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
   }
-  if (!res.ok) throw new Error(`Solana RPC ${res.status}`);
-  const json = (await res.json()) as { result?: T; error?: { message: string } };
-  if (json.error) throw new Error(json.error.message);
+  const json = (await res.json()) as { result?: T; error?: { code?: number; message: string } };
+  if (json.error) {
+    const err = new Error(json.error.message) as Error & { code?: number };
+    err.code = json.error.code;
+    throw err;
+  }
   if (json.result === undefined) throw new Error('Solana RPC returned no result');
   return json.result as T;
+}
+
+async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+  const endpoints = orderEndpoints(rpcEndpoints(CUSTOM_RPC), lastGoodByMethod.get(method));
+  let lastError: Error = new Error('Solana RPC unreachable');
+  for (const url of endpoints) {
+    // One same-endpoint retry on 429 (rate limit), then fail over.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const result = await rpcOnce<T>(url, method, params);
+        lastGoodByMethod.set(method, url);
+        return result;
+      } catch (e) {
+        lastError = e instanceof Error ? e : new Error('RPC error');
+        const status = (e as { status?: number })?.status;
+        const code = (e as { code?: number })?.code;
+        if (status === 429 && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 900));
+          continue;
+        }
+        // Fail over on 403/408/429/5xx, timeouts, network errors, and
+        // endpoint-gated methods (-32602 indexed-request gate, 403 code).
+        // A genuine JSON-RPC error (bad params etc.) is not an endpoint
+        // problem: surface it instead of masking it behind fallbacks.
+        const retryable =
+          (status !== undefined && isRetryableRpcStatus(status)) ||
+          code === -32602 || code === 403 ||
+          /timed out|unreachable|no result/i.test(lastError.message);
+        if (!retryable) throw lastError;
+        break;
+      }
+    }
+  }
+  throw new Error(`${lastError.message} (all ${endpoints.length} RPC endpoints tried)`);
 }
 
 interface MintExtension { extension?: string; state?: Record<string, unknown> }
@@ -143,11 +213,22 @@ export function concentrationPct(amounts: number[], total: number): number {
 export async function checkHolderConcentration(tokenAddress: string): Promise<SafetyCheck> {
   const evidence = 'Solana RPC getTokenLargestAccounts + getMultipleAccounts (owner classification) + getTokenSupply';
   try {
-    const [largest, supply] = await Promise.all([
-      rpc<{ value: { address: string; uiAmount: number | null }[] }>('getTokenLargestAccounts', [tokenAddress]),
-      rpc<{ value: { uiAmount: number | null } }>('getTokenSupply', [tokenAddress]),
-    ]);
-    const total = supply.value.uiAmount ?? 0;
+    const largest = await rpc<{ value: { address: string; uiAmount: number | null }[] }>(
+      'getTokenLargestAccounts', [tokenAddress]);
+    // Supply: getTokenSupply is an indexed method some public endpoints
+    // gate; fall back to the mint account's parsed supply/decimals, which
+    // plain getAccountInfo serves everywhere.
+    let total = 0;
+    try {
+      const supply = await rpc<{ value: { uiAmount: number | null } }>('getTokenSupply', [tokenAddress]);
+      total = supply.value.uiAmount ?? 0;
+    } catch { /* fall through to mint account */ }
+    if (!total) {
+      const mint = await rpc<{ value: { data?: { parsed?: { info?: MintInfo } } } | null }>(
+        'getAccountInfo', [tokenAddress, { encoding: 'jsonParsed' }]);
+      const info = mint.value?.data?.parsed?.info;
+      if (info) total = Number(info.supply) / 10 ** info.decimals;
+    }
     if (!total) throw new Error('zero supply reported');
     const top = largest.value.slice(0, 10);
     const rawPct = concentrationPct(top.map((a) => a.uiAmount ?? 0), total);
@@ -179,12 +260,41 @@ export async function checkHolderConcentration(tokenAddress: string): Promise<Sa
       evidence,
     };
   } catch (e) {
+    // Indexed RPC methods (getTokenLargestAccounts) are gated/403 on the
+    // public endpoints; fall back to Rugcheck topHolders, labeled as a
+    // third-party raw figure (includes pool escrow, so it overstates
+    // wallet concentration — conservative, never a silent pass).
+    try {
+      const res = await fetch(`https://api.rugcheck.xyz/v1/tokens/${tokenAddress}/report`, {
+        headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8_000),
+      });
+      if (res.ok) {
+        const fb = parseHolderFallback(await res.json());
+        if (fb) return fb;
+      }
+    } catch { /* keep unknown below */ }
     return {
       id: 'holder-concentration', label: 'Top-10 holder concentration (ex-pool)', status: 'unknown',
       detail: `Could not verify: ${e instanceof Error ? e.message : 'RPC error'}`,
       evidence,
     };
   }
+}
+
+/** Rugcheck topHolders fallback, pure for tests. Null when unusable. */
+export function parseHolderFallback(json: unknown): SafetyCheck | null {
+  const holders = (json as { topHolders?: unknown } | null)?.topHolders;
+  if (!Array.isArray(holders) || holders.length === 0) return null;
+  const pcts = holders.slice(0, 10).map((h) => (h as { pct?: unknown })?.pct)
+    .filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100);
+  if (pcts.length === 0) return null;
+  const pct = Math.min(100, pcts.reduce((a, b) => a + b, 0));
+  return {
+    id: 'holder-concentration', label: 'Top-10 holder concentration (ex-pool)',
+    status: pct > 60 ? 'fail' : pct > 35 ? 'warn' : 'pass',
+    detail: `RPC largest-accounts gated on public endpoints; Rugcheck reports top-${pcts.length} holders at ${pct.toFixed(1)}% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this).`,
+    evidence: 'Rugcheck public API GET /v1/tokens/{mint}/report (topHolders pct) — fallback when Solana RPC getTokenLargestAccounts is gated',
+  };
 }
 
 /** LP lock share from Rugcheck public summary; supplementary, labelled. */

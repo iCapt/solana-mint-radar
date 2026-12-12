@@ -1,9 +1,18 @@
+import { useEffect, useState } from 'react';
 import type { Verdict } from '../lib/types';
+import { verdictAgeLabel, VERDICT_STALE_AFTER_MS } from '../lib/verdictCache';
 
 const ICON: Record<string, string> = { pass: '✓', warn: '!', fail: '✕', unknown: '?' };
 const KILL_ICON: Record<string, string> = { triggered: '✕', clear: '✓', unknown: '?' };
 
-export default function VerdictPanel({ verdict }: { verdict: Verdict }) {
+export default function VerdictPanel({ verdict, onReaudit }: { verdict: Verdict; onReaudit?: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const ageMs = Math.max(0, now - new Date(verdict.generatedAt).getTime());
+  const stale = ageMs >= VERDICT_STALE_AFTER_MS;
   const exit = verdict.exitEstimate;
   const sell = verdict.sellability;
   return (
@@ -78,6 +87,8 @@ export default function VerdictPanel({ verdict }: { verdict: Verdict }) {
       <div className="verdict-foot">
         Deterministic score from the checks above · GO also requires pool age ≥10m, zero kill criteria,
         no unknown/failed check, and a passing sellability round trip · {new Date(verdict.generatedAt).toLocaleString()}
+        {' · '}<span className={stale ? 'error' : undefined}>{verdictAgeLabel(verdict.generatedAt, now)}</span>
+        {onReaudit && <> {' '}<button type="button" onClick={onReaudit}>Re-audit now</button></>}
       </div>
     </div>
   );

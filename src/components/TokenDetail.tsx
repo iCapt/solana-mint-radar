@@ -1,4 +1,4 @@
-import type { TokenDetail as Detail } from '../lib/types';
+import type { PoolEntry, TokenDetail as Detail } from '../lib/types';
 import { ageLabel, fmtUsd } from './RadarBoard';
 import VerdictPanel from './VerdictPanel';
 
@@ -7,7 +7,7 @@ function fmtSupply(v: number | null): string {
   return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 
-export default function TokenDetail({ detail }: { detail: Detail }) {
+export default function TokenDetail({ detail, onReaudit }: { detail: Detail; onReaudit?: (e: PoolEntry) => void }) {
   const { entry, verdict, loading, error, tokenInfo, infoLoading } = detail;
   return (
     <section className="detail">
@@ -70,7 +70,7 @@ export default function TokenDetail({ detail }: { detail: Detail }) {
       <h3>Agent verdict</h3>
       {loading && <p className="muted">Running safety checks on-chain…</p>}
       {error && <p className="error">{error}</p>}
-      {verdict && <VerdictPanel verdict={verdict} />}
+      {verdict && <VerdictPanel verdict={verdict} onReaudit={onReaudit ? () => onReaudit(entry) : undefined} />}
       <p className="muted small">
         Read-only analysis. Not financial advice. Verify on a Solana explorer before any decision.
       </p>

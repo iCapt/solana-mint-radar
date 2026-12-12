@@ -1,5 +1,6 @@
 import type { AgentAudit, DataSource, PoolEntry, Verdict } from '../lib/types';
 import { poolFlags } from '../lib/filter';
+import { verdictAgeLabel } from '../lib/verdictCache';
 
 interface Props {
   entries: PoolEntry[];
@@ -113,7 +114,7 @@ export default function AgentRunLog({
               <span className={`decision decision-${verdict.decision.toLowerCase()}`}>{verdict.decision}</span>
               <strong>{entry.symbol}</strong>
               <span>{verdict.score}/100</span>
-              <span className="agent-audit-reason">{verdict.dominantReason}</span>
+              <span className="agent-audit-reason">{verdict.dominantReason} · {verdictAgeLabel(verdict.generatedAt)}</span>
             </button>
           ))}
         </div>

@@ -27,3 +27,12 @@ test('concentration clamps at 100', () => {
   assert.equal(concentrationPct([60, 60], 100), 100);
   assert.equal(concentrationPct([10, 5], 100), 15);
 });
+
+import { parseHolderFallback } from '../src/lib/solana.ts';
+test('holder fallback sums rugcheck pct, null when unusable', () => {
+  const c = parseHolderFallback({ topHolders: [{ pct: 40 }, { pct: 30 }, { pct: 'x' }] });
+  assert.equal(c?.status, 'fail');
+  assert.match(c?.detail ?? '', /70\.0%/);
+  assert.equal(parseHolderFallback({ topHolders: null }), null);
+  assert.equal(parseHolderFallback({}), null);
+});

@@ -5,6 +5,7 @@ import DailyBrief from './components/DailyBrief';
 import AgentRunLog from './components/AgentRunLog';
 import { fetchNewPools, fetchTokenInfo, fetchTrendingPools } from './lib/coingecko';
 import { buildVerdict } from './lib/verdict';
+import { VerdictCache } from './lib/verdictCache';
 import type { AgentAudit, DataSource, PoolEntry, TokenDetail as Detail, Verdict } from './lib/types';
 import { selectAgentCandidates } from './lib/audit';
 import { applyFilter, PRESET_LABEL, type BoardFilter, type Preset, type SortKey } from './lib/filter';
@@ -33,6 +34,26 @@ export default function App() {
   const [agentScanning, setAgentScanning] = useState(false);
   const [filter, setFilter] = useState<BoardFilter>({ preset: 'all', query: '', sort: 'newest' });
   const visible = applyFilter(entries, filter);
+
+  // One verdict source for auto-audit + manual click (see verdictCache.ts):
+  // clicking an auto-audited token reuses that verdict instead of running
+  // a second battery whose Jupiter quote / RPC luck can disagree on screen.
+  const verdictCache = useRef(new VerdictCache());
+  const getVerdict = useCallback(async (entry: PoolEntry, force = false) => {
+    const result = await verdictCache.current.get(entry, buildVerdict, { force });
+    if (result.built) {
+      setAuditedCount((c) => c + 1);
+      setChecksRun((c) => c + result.verdict.checks.length);
+      setUnknownChecks((c) => c + result.verdict.checks.filter((ch) => ch.status === 'unknown').length);
+      // Sync a fresh manual re-audit back into the auto-audit list (and a
+      // fresh auto-audit into an open detail) so surfaces never diverge.
+      setAgentAudits((prev) => prev.map((a) =>
+        a.entry.poolAddress === entry.poolAddress ? { entry: a.entry, verdict: result.verdict } : a));
+      setDetail((prev) => prev && prev.entry.poolAddress === entry.poolAddress && !prev.loading
+        ? { ...prev, verdict: result.verdict } : prev);
+    }
+    return result;
+  }, []);
 
   const loadSeq = useRef(0);
   const load = useCallback(async (t: Tab) => {
@@ -75,13 +96,10 @@ export default function App() {
       const audits: AgentAudit[] = [];
       for (const entry of candidates) {
         try {
-          const verdict = await buildVerdict(entry);
+          const { verdict } = await getVerdict(entry);
           if (seq !== agentSeq.current) return;
           audits.push({ entry, verdict });
           setAgentAudits([...audits]);
-          setAuditedCount((c) => c + 1);
-          setChecksRun((c) => c + verdict.checks.length);
-          setUnknownChecks((c) => c + verdict.checks.filter((ch) => ch.status === 'unknown').length);
         } catch {
           if (seq !== agentSeq.current) return;
           // A failed candidate audit is omitted, never replaced with a guess.
@@ -93,26 +111,23 @@ export default function App() {
     // boardSignature identifies the loaded board; entries identity alone
     // would re-audit on every render-adjacent state change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [boardSignature, loadingBoard, source]);
+  }, [boardSignature, loadingBoard, source, getVerdict]);
 
   const selectSeq = useRef(0);
-  const select = useCallback(async (entry: PoolEntry) => {
+  const select = useCallback(async (entry: PoolEntry, force = false) => {
     const seq = ++selectSeq.current;
     setDetail({ entry, verdict: null, loading: true, error: null, tokenInfo: null, infoLoading: true });
     // Verdict (Solana RPC) and CoinGecko token info run in parallel and
     // fail independently: token info being unavailable never blocks or
     // contaminates the on-chain verdict, and vice versa.
     const [verdictRes, infoRes] = await Promise.allSettled([
-      buildVerdict(entry),
+      getVerdict(entry, force).then((r) => r.verdict),
       fetchTokenInfo(entry.tokenAddress),
     ]);
     if (seq !== selectSeq.current) return; // user clicked another token meanwhile
     const tokenInfo = infoRes.status === 'fulfilled' ? infoRes.value : null;
     if (verdictRes.status === 'fulfilled') {
       const verdict = verdictRes.value;
-      setAuditedCount((c) => c + 1);
-      setChecksRun((c) => c + verdict.checks.length);
-      setUnknownChecks((c) => c + verdict.checks.filter((ch) => ch.status === 'unknown').length);
       setLastAudit({ symbol: entry.symbol, verdict });
       setDetail({ entry, verdict, loading: false, error: null, tokenInfo, infoLoading: false });
     } else {
@@ -123,7 +138,7 @@ export default function App() {
         tokenInfo, infoLoading: false,
       });
     }
-  }, []);
+  }, [getVerdict]);
 
   return (
     <div className="app">
@@ -203,7 +218,7 @@ export default function App() {
           />
         )}
 
-      {detail && <TokenDetail detail={detail} />}
+      {detail && <TokenDetail detail={detail} onReaudit={(e) => void select(e, true)} />}
 
       <footer>
         <p>
