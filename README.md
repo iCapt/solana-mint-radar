@@ -9,7 +9,12 @@ Built by Fernando (human operator, Indonesia) + Celine (AI agent) for the
 the product: it watches launches, audits them, and explains its verdicts from
 data. The dashboard is how humans read the agent's work.
 
-**Live demo:** https://icapt.github.io/solana-mint-radar/ (keyless; GitHub Pages)
+**Live demo:** https://icapt.github.io/solana-mint-radar/ (keyless; GitHub Pages,
+verified live 12 Dec 2026: 32 pools from 3 pages, agent run log rendering)
+
+**Demo video:** script in [`docs/demo-video-script.md`](docs/demo-video-script.md)
+(≤3 min); a 102-second slideshow cut exists locally and is uploaded with the
+Superteam submission (binary, not in this repo).
 
 **Read-only by design:** no custody, no trading, no signing, no wallet connect.
 It only reads public market + chain data and publishes analysis.
@@ -146,11 +151,14 @@ transaction is ever constructed or signed.
 
 ## Screenshots
 
-<!-- TODO before submission: 2-4 screenshots in docs/screenshots/ -->
+Live board verified at the demo link above (12 Dec 2026). Final live-data
+screenshots are captured from the deployed demo for the submission form; the
+preview below is the same UI on clearly-labeled demo data (offline fallback),
+kept honest rather than presented as live.
 
-| Radar board | Token verdict |
+| Radar board (demo-data preview) | Live demo |
 | --- | --- |
-| _screenshot pending_ | _screenshot pending_ |
+| ![Radar board preview on labeled demo data](docs/screenshots/preview-demo-data.png) | https://icapt.github.io/solana-mint-radar/ |
 
 ## Roadmap (hackathon week)
 
@@ -170,8 +178,10 @@ transaction is ever constructed or signed.
 - [x] Token-2022 extension check, holder concentration ex-pool, LP lock,
       scheduled agent brief (GitHub Actions cron) + track record with
       prospective scoring, historical sanity check (`docs/backtest.md`)
-- [ ] Live demo deployment (GitHub Pages workflow ready; one-time enable in
-      repo Settings → Pages) + demo video + final screenshots from live data
+- [x] Live demo deployment (GitHub Pages, verified live 12 Dec 2026) +
+      102-second demo video cut + submission checklist
+      (`docs/submission-checklist.md`); final live-data screenshots captured
+      from the deployed demo for the submission form
 
 ## License
 
