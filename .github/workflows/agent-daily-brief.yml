@@ -1,0 +1,35 @@
+name: Agent daily brief + track record
+
+# Scheduled agent run: scans newest pools, auto-audits top candidates,
+# appends decisions to docs/track-record.jsonl, re-evaluates old calls,
+# and commits the brief. No secrets: keyless GeckoTerminal + public RPC.
+on:
+  schedule:
+    - cron: '17 1 * * *' # 09:17 WITA daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agent-brief
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run brief
+      - name: Commit brief + track record
+        run: |
+          git config user.name "Agent Celine"
+          git config user.email "celine.agent2026@gmail.com"
+          git add docs/briefs docs/track-record.jsonl
+          git diff --cached --quiet || git commit -m "Agent brief $(date -u +%F): scan, audit, track record"
+          git push
