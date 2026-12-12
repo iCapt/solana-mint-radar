@@ -28,8 +28,8 @@ jobs:
       - run: npm run brief
       - name: Commit brief + track record
         run: |
-          git config user.name "Agent Celine"
-          git config user.email "celine.agent2026@gmail.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/briefs docs/track-record.jsonl
           git diff --cached --quiet || git commit -m "Agent brief $(date -u +%F): scan, audit, track record"
           git push
