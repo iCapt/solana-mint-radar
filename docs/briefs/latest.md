@@ -1,54 +1,56 @@
-# Solana Mint Radar — daily brief 2026-12-19
+# Solana Mint Radar — daily brief 2026-12-20
 
-Generated 2026-12-19T06:17:33.470Z by `scripts/daily-brief.mjs` from the keyless
+Generated 2026-12-20T06:25:48.802Z by `scripts/daily-brief.mjs` from the keyless
 GeckoTerminal API (CoinGecko onchain), newest Solana pools, 2/2 page(s),
-27 unique pools after validation + dedupe. Read-only analysis,
+40 unique pools after validation + dedupe. Read-only analysis,
 not financial advice.
 
 ## Board snapshot
 
-- Combined liquidity: **$125.1k** across 27 newest pools
-- Tradeable depth (liquidity ≥ $10k): **2** of 27
-- Dust (liquidity < $1k): **5** — exit-liquidity traps until proven otherwise
-- FDV stretched >50× liquidity: **0**
-- Launches by DEX: pump-fun 24 · pumpswap 3
+- Combined liquidity: **$102.0k** across 40 newest pools
+- Tradeable depth (liquidity ≥ $10k): **3** of 40
+- Dust (liquidity < $1k): **16** — exit-liquidity traps until proven otherwise
+- FDV stretched >50× liquidity: **1**
+- Launches by DEX: pump-fun 37 · pumpswap 3
 
 ## Deepest new pools
 
 | Token | DEX | Age | Liquidity | FDV | Vol 24h | Buys/Sells |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARIDRUM | pumpswap | 1m | $76.8k | $41.2k | $9.0k | 50/9 |
-| 喜羊羊 | pumpswap | 2m | $14.2k | $8.6k | $31.2k | 104/111 |
-| TikTok US | pump-fun | 1m | $2.9k | $4.6k | $2.5k | 26/9 |
-| HANS | pump-fun | 1m | $2.1k | $5.4k | $151 | 41/32 |
-| MATRIX | pump-fun | 1m | $2.1k | $2.7k | $528 | 11/4 |
+| beer | pump-fun | 3m | $27.0k | $70.3k | $733 | 39/22 |
+| Tucker28 | pump-fun | 2m | $14.4k | $52.6k | $231 | 51/33 |
+| TikTok US | pumpswap | 3m | $10.4k | $31.6k | $1.5k | 627/468 |
+| CAT | pump-fun | 1m | $5.3k | $4.9k | $310 | 36/31 |
+| X Money | pump-fun | 1m | $4.9k | $17.4k | $4.3k | 30/9 |
 
 ## Agent auto-audit
 
-Agent auto-audited 2 deepest tradeable candidate(s): **0 GO · 0 CAUTION · 2 AVOID**.
+Agent auto-audited 3 deepest tradeable candidate(s): **0 GO · 1 CAUTION · 2 AVOID**.
 GO requires score ≥80, no unknown/failed check, pool age ≥10m, zero kill criteria, and a passing $10 sellability round trip.
 
 | Token | Decision | Score | Dominant reason | Kill criteria triggered | $100 exit haircut | Sellability |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARIDRUM | **AVOID** | 74/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 91.1% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60%; LP essentially unlocked (<10% locked) | 0.3% | pass ($9.93 back) |
-| 喜羊羊 | **AVOID** | 76/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 96.9% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60%; LP essentially unlocked (<10% locked) | 1.4% | pass ($9.91 back) |
+| beer | **AVOID** | 61/100 | Sellability quote fails: Buy route exists but no Jupiter sell route back into USDC — honeypot-style exit risk. | Top-10 holders over 60%; Sellability quote fails | 0.7% | fail |
+| Tucker28 | **AVOID** | 61/100 | Sellability quote fails: Buy route exists but no Jupiter sell route back into USDC — honeypot-style exit risk. | Top-10 holders over 60%; Sellability quote fails | 1.4% | fail |
+| TikTok US | **CAUTION** | 84/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 97.5% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60% | 1.9% | pass ($9.73 back) |
 
 ## Agent read (grounded in verdict JSON)
 
-- **ARIDRUM → AVOID (74/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 91.1% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration, lp-lock. Unverified (blocks GO): metadata-mutability. Sellability: pass.
-- **喜羊羊 → AVOID (76/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 96.9% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration, lp-lock. Unverified (blocks GO): metadata-mutability. Sellability: pass.
+- **beer → AVOID (61/100).** Dominant: Sellability quote fails: Buy route exists but no Jupiter sell route back into USDC — honeypot-style exit risk. Failed checks: holder-concentration, market-activity, sellability. Unverified (blocks GO): metadata-mutability. Sellability: fail.
+- **Tucker28 → AVOID (61/100).** Dominant: Sellability quote fails: Buy route exists but no Jupiter sell route back into USDC — honeypot-style exit risk. Failed checks: holder-concentration, market-activity, sellability. Unverified (blocks GO): metadata-mutability. Sellability: fail.
+- **TikTok US → CAUTION (84/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 97.5% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration. Unverified (blocks GO): metadata-mutability. Sellability: pass.
 
 ## Track record
 
-Calls recorded to date: **18** (docs/track-record.jsonl, append-only).
-Re-evaluated 16 mature call(s): 0 survived (top pool ≥$10k), 1 faded (<$1k), 2 in-between, 13 unknown. Hard errors (GO on faded / AVOID on survived): **0** of 1 decisive outcomes.
+Calls recorded to date: **21** (docs/track-record.jsonl, append-only).
+Re-evaluated 18 mature call(s): 0 survived (top pool ≥$10k), 2 faded (<$1k), 2 in-between, 14 unknown. Hard errors (GO on faded / AVOID on survived): **0** of 2 decisive outcomes.
 
 | Date | Token | Call | Score | Liquidity then | Liquidity now | Outcome |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-12 | TINU | CAUTION | 79 | $7.2k | $0 | faded |
-| 2026-12-12 | ignite | CAUTION | 91 | $5.8k | $3.0k | in-between |
+| 2026-12-12 | ignite | CAUTION | 91 | $5.8k | $3.1k | in-between |
 | 2026-12-12 | BILLY | AVOID | 68 | $5.1k | $5.1k | in-between |
-| 2026-12-13 | Starknet | CAUTION | 94 | $86.0k | — | unknown |
+| 2026-12-13 | Starknet | CAUTION | 94 | $86.0k | $943 | faded |
 | 2026-12-13 | STONK | CAUTION | 82 | $28.6k | — | unknown |
 | 2026-12-13 | 喜羊羊 | CAUTION | 97 | $24.1k | — | unknown |
 | 2026-12-14 | STEVE | AVOID | 55 | $24.2k | — | unknown |
@@ -61,11 +63,13 @@ Re-evaluated 16 mature call(s): 0 survived (top pool ≥$10k), 1 faded (<$1k), 2
 | 2026-12-17 | Spacecat | AVOID | 74 | $10.1k | — | unknown |
 | 2026-12-18 | NETCUP | CAUTION | 82 | $77.3k | — | unknown |
 | 2026-12-18 | 善绵绵 | CAUTION | 82 | $14.6k | — | unknown |
+| 2026-12-19 | ARIDRUM | AVOID | 74 | $76.8k | — | unknown |
+| 2026-12-19 | 喜羊羊 | AVOID | 76 | $14.2k | — | unknown |
 
 ## Board read
 
-Most of this board is not tradeable: 5 of 27 pools sit under
-$1k liquidity or report no liquidity figure, and only 2 clear the $10k
+Most of this board is not tradeable: 16 of 40 pools sit under
+$1k liquidity or report no liquidity figure, and only 3 clear the $10k
 depth bar. Depth alone is not safety, and board triage never says GO: the full
 11-check battery (mint/freeze authority, Metaplex metadata mutability, Token-2022 extensions, holder concentration ex-pool, liquidity, pool age, exit cost, LP lock, Jupiter quote-only sellability)
 plus kill criteria decide. Checks that cannot be completed are reported as
