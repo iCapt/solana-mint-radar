@@ -1,53 +1,56 @@
-# Solana Mint Radar — daily brief 2026-12-23
+# Solana Mint Radar — daily brief 2026-12-24
 
-Generated 2026-12-23T07:17:39.962Z by `scripts/daily-brief.mjs` from the keyless
+Generated 2026-12-24T07:27:54.905Z by `scripts/daily-brief.mjs` from the keyless
 GeckoTerminal API (CoinGecko onchain), newest Solana pools, 2/2 page(s),
-21 unique pools after validation + dedupe. Read-only analysis,
+40 unique pools after validation + dedupe. Read-only analysis,
 not financial advice.
 
 ## Board snapshot
 
-- Combined liquidity: **$36.4k** across 21 newest pools
-- Tradeable depth (liquidity ≥ $10k): **1** of 21
-- Dust (liquidity < $1k): **8** — exit-liquidity traps until proven otherwise
-- FDV stretched >50× liquidity: **1**
-- Launches by DEX: pump-fun 15 · meteora-damm-v2 4 · pumpswap 1 · meteora-dbc 1
+- Combined liquidity: **$717.2k** across 40 newest pools
+- Tradeable depth (liquidity ≥ $10k): **6** of 40
+- Dust (liquidity < $1k): **17** — exit-liquidity traps until proven otherwise
+- FDV stretched >50× liquidity: **3**
+- Launches by DEX: pump-fun 31 · pumpswap 4 · meteora-damm-v2 2 · meteora-dbc 2 · raydium-clmm 1
 
 ## Deepest new pools
 
 | Token | DEX | Age | Liquidity | FDV | Vol 24h | Buys/Sells |
 | --- | --- | --- | --- | --- | --- | --- |
-| ⏹️ | pumpswap | 1m | $16.0k | $64.2k | $3.0k | 13/4 |
-| ‮HSAH | meteora-damm-v2 | 1m | $2.4k | $93.7k | $57 | 6/1 |
-| $SAT | pump-fun | 2m | $1.9k | $4.7k | $10 | 3/1 |
-| Google | pump-fun | 1m | $1.4k | $1.8k | $1 | 1/0 |
-| $CAT | pump-fun | 2m | $1.4k | $5.4k | $199 | 4/1 |
+| USCD | raydium-clmm | 1m | $501.1k | $998.1k | $596 | 2/1 |
+| FCR | pumpswap | 1m | $96.0k | $282.89M | $33.0k | 36/35 |
+| 爱 | meteora-damm-v2 | 1m | $24.0k | $12.0k | $0 | 3/0 |
+| BILL | meteora-dbc | 1m | $23.4k | $23.5k | $772 | 4/0 |
+| NVSHIP | pumpswap | 1m | $17.9k | $10.9k | $7.8k | 55/17 |
 
 ## Agent auto-audit
 
-Agent auto-audited 1 deepest tradeable candidate(s): **0 GO · 0 CAUTION · 1 AVOID**.
+Agent auto-audited 3 deepest tradeable candidate(s): **0 GO · 1 CAUTION · 2 AVOID**.
 GO requires score ≥80, no unknown/failed check, pool age ≥10m, zero kill criteria, and a passing $10 sellability round trip.
 
 | Token | Decision | Score | Dominant reason | Kill criteria triggered | $100 exit haircut | Sellability |
 | --- | --- | --- | --- | --- | --- | --- |
-| ⏹️ | **AVOID** | 74/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 99.4% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60%; LP essentially unlocked (<10% locked) | 1.2% | pass ($9.94 back) |
+| USCD | **AVOID** | 73/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-4 holders at 100.0% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60%; LP essentially unlocked (<10% locked) | 0.0% | pass ($10.00 back) |
+| FCR | **CAUTION** | 97/100 | Pool is 0 minutes old. | none | 0.2% | pass ($9.94 back) |
+| 爱 | **AVOID** | 71/100 | Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 97.9% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). | Top-10 holders over 60%; LP essentially unlocked (<10% locked) | 0.8% | pass ($9.98 back) |
 
 ## Agent read (grounded in verdict JSON)
 
-- **⏹️ → AVOID (74/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 99.4% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration, lp-lock. Unverified (blocks GO): metadata-mutability. Sellability: pass.
+- **USCD → AVOID (73/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-4 holders at 100.0% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration, market-activity, lp-lock. Sellability: pass.
+- **FCR → CAUTION (97/100).** Dominant: Pool is 0 minutes old. No failed checks. Unverified (blocks GO): metadata-mutability. Sellability: pass.
+- **爱 → AVOID (71/100).** Dominant: Top-10 holders over 60%: RPC largest-accounts gated on public endpoints; Rugcheck reports top-10 holders at 97.9% of supply (third-party raw figure including pool escrow, so wallet concentration is at most this). Failed checks: holder-concentration, market-activity, lp-lock. Unverified (blocks GO): metadata-mutability. Sellability: pass.
 
 ## Track record
 
-Calls recorded to date: **26** (docs/track-record.jsonl, append-only).
-Re-evaluated 20 mature call(s): 0 survived (top pool ≥$10k), 3 faded (<$1k), 0 in-between, 17 unknown. Hard errors (GO on faded / AVOID on survived): **0** of 3 decisive outcomes.
+Calls recorded to date: **29** (docs/track-record.jsonl, append-only).
+Re-evaluated 20 mature call(s): 0 survived (top pool ≥$10k), 4 faded (<$1k), 0 in-between, 16 unknown. Hard errors (GO on faded / AVOID on survived): **0** of 4 decisive outcomes.
 
 | Date | Token | Call | Score | Liquidity then | Liquidity now | Outcome |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-13 | 喜羊羊 | CAUTION | 97 | $24.1k | $0 | faded |
 | 2026-12-14 | STEVE | AVOID | 55 | $24.2k | $0 | faded |
 | 2026-12-16 | 2CATS | AVOID | 74 | $15.9k | $0 | faded |
-| 2026-12-16 | Datacat | AVOID | 71 | $10.7k | — | unknown |
-| 2026-12-16 | Matrioshka | AVOID | 74 | $23.9k | — | unknown |
+| 2026-12-16 | Datacat | AVOID | 71 | $10.7k | $0 | faded |
+| 2026-12-16 | Matrioshka | AVOID | 74 | $23.9k | $0 | faded |
 | 2026-12-16 | Tommie | AVOID | 73 | $17.6k | — | unknown |
 | 2026-12-17 | TOYS | AVOID | 53 | $53.8k | — | unknown |
 | 2026-12-17 | APPCASH | AVOID | 76 | $32.6k | — | unknown |
@@ -63,11 +66,12 @@ Re-evaluated 20 mature call(s): 0 survived (top pool ≥$10k), 3 faded (<$1k), 0
 | 2026-12-22 | oli | AVOID | 71 | $12.2k | — | unknown |
 | 2026-12-22 | GOAT | AVOID | 71 | $10.8k | — | unknown |
 | 2026-12-22 | XPAY | CAUTION | 82 | $10.3k | — | unknown |
+| 2026-12-23 | ⏹️ | AVOID | 74 | $16.0k | — | unknown |
 
 ## Board read
 
-Most of this board is not tradeable: 8 of 21 pools sit under
-$1k liquidity or report no liquidity figure, and only 1 clear the $10k
+Most of this board is not tradeable: 17 of 40 pools sit under
+$1k liquidity or report no liquidity figure, and only 6 clear the $10k
 depth bar. Depth alone is not safety, and board triage never says GO: the full
 11-check battery (mint/freeze authority, Metaplex metadata mutability, Token-2022 extensions, holder concentration ex-pool, liquidity, pool age, exit cost, LP lock, Jupiter quote-only sellability)
 plus kill criteria decide. Checks that cannot be completed are reported as
